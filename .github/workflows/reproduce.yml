@@ -2,7 +2,7 @@ name: Reproduce
 on:
   push:
     branches: [main]
-    paths: ["src/**", "results/**", "requirements.txt", ".github/workflows/reproduce.yml"]
+    paths: ["src/**", "results/**", "requirements.txt", "Makefile", ".github/workflows/reproduce.yml"]
   workflow_dispatch:
 permissions:
   contents: read

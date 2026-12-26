@@ -13,7 +13,7 @@ check:        ## compare the recomputed numbers with the committed ones
 
 test:         ## unit tests, and browser model against scikit-learn
 	$(PY) -m pytest -q tests
-	node --test tests/
+	node --test tests/*.test.mjs
 
 serve:
 	$(PY) -m http.server 8013 --directory web
