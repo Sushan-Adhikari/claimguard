@@ -8,6 +8,15 @@ Finding fraudulent healthcare providers in 558,211 insurance claims, and finding
 
 ![A grid of held-out providers, with the ones worth checking first highlighted](screenshot.png)
 
+## How to use it
+
+1. **Audit.** Drag the slider to the number of providers you can check. The squares in front are the ones you would check, and red squares are fraud. The sentence above the grid says how much of the fraud you caught.
+2. Switch **Check first** between the model, the biggest bills and a random order, and compare the three.
+3. **One provider.** Select a square to load that provider, then change any of its numbers. The score is computed again in your browser, with the reasons under it.
+4. **The 100% mistake** explains the data leak described below.
+
+To open it on your own machine: `git clone https://github.com/Sushan-Adhikari/claimguard && cd claimguard && make serve`, then visit http://localhost:8013. It needs only Python 3, because the trained model is already in `web/`.
+
 ## What I found
 
 **1. The high accuracy was a data leak.** Our 2024 semester report gave a claim-level random forest 94% accuracy. The original notebook and model files are lost, so I rebuilt the setup from the report. The fraud label belongs to the provider, and when claims are shuffled before splitting, 99.95% of test claims come from a provider that is also in the training set.
