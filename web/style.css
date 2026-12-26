@@ -1,0 +1,30 @@
+:root{--red:#c8321f;--pale:#fbeeeb;--rule:#e6a79d;--ink:#26211f;--soft:#6a5f5b}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font:400 1.0625rem/1.6 'Libre Franklin',system-ui,sans-serif;color:var(--ink);background:#fff}
+a{color:var(--red)}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+header{display:flex;align-items:center;gap:.6rem;padding:.9rem clamp(1rem,4vw,2rem);border-bottom:2px solid var(--red);flex-wrap:wrap}
+nav{margin-left:auto;display:flex;flex-wrap:wrap;gap:.25rem 1.25rem}nav a{color:var(--ink)}
+main{max-width:62rem;margin:auto;padding:0 clamp(1rem,4vw,2rem)}
+section{padding:2.5rem 0 1rem}section p{max-width:68ch}
+h1{font-size:clamp(1.8rem,4.5vw,2.6rem);line-height:1.15;margin:0 0 .75rem;font-weight:700;letter-spacing:-.015em}h2{font-size:1.55rem;margin:0 0 .5rem;font-weight:700}h3{font-size:1.05rem;margin:1.5rem 0 .5rem}
+/* printed claim form: red boxes, black answers */
+.form{border:1.5px solid var(--red);display:grid;grid-template-columns:1fr 1.25fr;margin:1.5rem 0}
+.form .field{border:0 solid var(--red);margin:0;padding:.7rem .9rem;min-width:0}.form .field+.field{border-left-width:1.5px}
+.field>label:first-child,.field legend,.cell span{color:var(--red);font-size:.9rem;font-weight:600;padding:0;float:left;width:100%}
+.field label:not(:first-child),fieldset label{display:inline-flex;gap:.4rem;align-items:center;margin:.35rem 1.1rem 0 0;color:var(--ink)!important;font-weight:400!important;font-size:1rem!important;width:auto!important;float:none!important}
+#budget{width:calc(100% - 4rem);accent-color:var(--red);vertical-align:middle}output{display:inline-block;width:3.5rem;text-align:right;font-weight:700;font-size:1.25rem}
+input[type=radio]{accent-color:var(--red)}
+#caught{font-size:1.25rem;font-weight:600;margin:0 0 1rem}
+canvas{width:100%;display:block;cursor:pointer;touch-action:manipulation}
+.key{color:var(--soft);font-size:.95rem}.sq{display:inline-block;width:.8rem;height:.8rem;background:#cfc7c3;margin:0 .35rem 0 .8rem;vertical-align:-1px}.sq:first-child{margin-left:0}.sq.f{background:var(--red)}.sq.o{background:#fff;border:1px solid #cfc7c3}
+.takeaway{background:var(--pale);padding:1rem 1.2rem}
+.two{display:grid;grid-template-columns:1.15fr 1fr;gap:2.5rem;align-items:start}
+.grid{grid-template-columns:1fr 1fr;margin:.5rem 0}.cell{padding:.45rem .7rem;border-bottom:1px solid var(--rule)}.cell:nth-child(odd){border-right:1px solid var(--rule)}
+.cell input{width:100%;border:0;border-bottom:1.5px dotted var(--soft);font:600 1.05rem 'Libre Franklin',sans-serif;padding:.15rem 0;background:none;border-radius:0}
+.cell span{line-height:1.25;min-height:2.4em}
+.score{margin:.5rem 0 0;display:flex;flex-direction:column}.score b{font-size:3.2rem;line-height:1.1}
+.why{display:grid;grid-template-columns:minmax(0,1fr) 7rem;gap:.75rem;align-items:center;padding:.3rem 0}.bar{height:.9rem;position:relative;background:linear-gradient(var(--ink),var(--ink)) 50% 0/1px 100% no-repeat}.bar i{position:absolute;top:0;bottom:0}.bar .up{left:50%;background:var(--red)}.bar .down{right:50%;background:#8d8582}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:1rem 0 .5rem}th,td{text-align:left;padding:.55rem 1rem .55rem 0;border-bottom:1px solid var(--rule)}th{color:var(--red);font-size:.95rem}td+td{font-variant-numeric:tabular-nums}.hot{font-weight:700;color:var(--red)}
+.small{font-size:.95rem;color:var(--soft)}
+footer{border-top:2px solid var(--red);margin-top:3rem;padding:1.25rem clamp(1rem,4vw,2rem);font-size:.95rem}footer p{max-width:62rem;margin:.4rem auto}
+@media(max-width:720px){.form:not(.grid),.two{grid-template-columns:1fr}.form .field+.field{border-left-width:0;border-top-width:1.5px}nav{margin-left:0;width:100%}}

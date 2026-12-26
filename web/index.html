@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClaimGuard: which providers would you check?</title>
+<meta name="description" content="Health insurance fraud detection on 558,211 claims. Set an audit budget, compare a random forest with a one-line rule, and see how a 100% accurate model turned out to be a mistake.">
+<link rel="icon" href="logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><img src="logo.svg" alt="" width="30" height="30"><strong>ClaimGuard</strong><nav><a href="#audit">Audit</a><a href="#provider">One provider</a><a href="#leak">The 100% mistake</a><a href="https://github.com/Sushan-Adhikari/claimguard">Code</a></nav></header>
+<main>
+  <section id="audit">
+    <h1>Which providers would you check?</h1>
+    <p>An insurer can only investigate a few providers. Each square below is one of 1,082 providers the model never saw in training. Set how many you can check, choose how to rank them, and see how much fraud you would catch.</p>
+    <div class="form">
+      <div class="field"><label for="budget">Providers you can check</label><input type="range" id="budget" min="10" max="400" step="1" value="54"><output id="budgetOut"></output></div>
+      <fieldset class="field"><legend>Check first</legend>
+        <label><input type="radio" name="rank" value="model" checked> Highest model score</label>
+        <label><input type="radio" name="rank" value="paid"> Most money paid out</label>
+        <label><input type="radio" name="rank" value="random"> Random order</label></fieldset>
+    </div>
+    <p id="caught" aria-live="polite"></p>
+    <canvas id="grid" role="img" aria-label="Providers in the order they would be checked. Fraudulent providers are red."></canvas>
+    <p class="key"><span class="sq f"></span>Fraud <span class="sq"></span>Not fraud <span class="sq o"></span>Outside your budget. Select a square to look at that provider.</p>
+    <p class="takeaway">The random forest and the “most money paid out” rule do about equally well here. In this data the fraud label mostly follows how much a provider bills, so a machine learning model adds little over a sorted spreadsheet.</p>
+  </section>
+  <section id="provider">
+    <h2>Look at one provider</h2>
+    <p>Change any number to see how the score responds. The full 400-tree model runs in this page.</p>
+    <div class="two">
+      <form id="inputs" class="form grid"></form>
+      <div><p class="score"><span id="who"></span><b id="score"></b></p><p id="verdict"></p><h3>What moved the score</h3><div id="why"></div></div>
+    </div>
+  </section>
+  <section id="leak">
+    <h2>How a 100% accurate model turned out to be a mistake</h2>
+    <p>Our 2024 semester project reported 94% accuracy for a random forest trained on individual claims. When I rebuilt it, the same kind of model scored 100%, which is a warning sign and not a success.</p>
+    <p>Fraud is labelled per provider, and each provider files many claims. If claims are shuffled before splitting, 99.95% of the test claims come from a provider the model has already seen, so it only has to recognise the provider. Keeping each provider entirely in training or entirely in the test set removes the shortcut.</p>
+    <div class="scroll"><table id="leakTable"><thead><tr><th>Claim-level model</th><th>Claims shuffled</th><th>Providers kept apart</th></tr></thead><tbody></tbody></table></div>
+    <p class="small">Accuracy over 558,211 claims, 5-fold cross-validation. Always answering “not fraud” is right 62% of the time.</p>
+    <h2>Scores on held-out providers</h2>
+    <div class="scroll"><table id="testTable"><thead><tr><th>Ranking</th><th>Average precision (95% interval)</th><th>Fraud found by checking 5%</th></tr></thead><tbody></tbody></table></div>
+    <p class="small">1,082 providers, 9.3% labelled as fraud. Average precision would be about 0.09 for a random order.</p>
+  </section>
+</main>
+<footer><p>The data is a public, anonymised Medicare claims set with 2009 dates. A “fraud” label here means the dataset marks the provider as potentially fraudulent. This is a student project and must not be used to judge a real provider.</p>
+<p>Rebuilt in 2026 by <a href="https://www.sushanadhikari.com.np/">Sushan Adhikari</a> from a 2024 project with Prabesh Guragain, Darshan Lamichhane and Samman Pathak.</p></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

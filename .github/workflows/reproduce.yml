@@ -1,0 +1,22 @@
+name: Reproduce
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "results/**", "requirements.txt", ".github/workflows/reproduce.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: make setup
+      - run: make reproduce
+      - run: make check
+      - run: make test
