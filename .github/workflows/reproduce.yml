@@ -8,6 +8,11 @@ permissions:
   contents: read
 jobs:
   reproduce:
+    strategy:
+      matrix:
+        include:
+          - { part: leakage, file: results/leakage.json }
+          - { part: models, file: results/provider_model.json }
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -17,6 +22,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: make setup
-      - run: make reproduce
-      - run: make check
+      - run: make ${{ matrix.part }}
+      - run: python src/check.py ${{ matrix.file }}
       - run: make test

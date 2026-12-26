@@ -3,8 +3,12 @@ PY ?= python3
 setup:        ## install pinned dependencies
 	$(PY) -m pip install -r requirements.txt
 
-reproduce:    ## download the data and recompute every number (about 15 minutes)
+reproduce: leakage models    ## download the data and recompute every number
+
+leakage:      ## claim-level models
 	$(PY) src/leakage.py
+
+models:       ## provider-level models and the files for the web app
 	$(PY) src/train.py --rebuild
 	$(PY) src/export.py
 
@@ -18,4 +22,4 @@ test:         ## unit tests, and browser model against scikit-learn
 serve:
 	$(PY) -m http.server 8013 --directory web
 
-.PHONY: setup reproduce check test serve
+.PHONY: setup reproduce leakage models check test serve

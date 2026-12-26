@@ -44,7 +44,7 @@ The interval for random forest minus the rule is -0.036 to 0.027, so this data d
 make setup reproduce check test    # Python 3.12, Node 20 or newer
 ```
 
-This downloads the data (108 MB, checked by SHA-256), recomputes everything with fixed seeds, and fails if any published number moves by more than 0.01. The [Reproduce workflow](https://github.com/Sushan-Adhikari/claimguard/actions/workflows/reproduce.yml) does the same on a clean GitHub machine.
+This downloads the data (108 MB, checked by SHA-256), recomputes everything with fixed seeds, and fails if any score moves by more than 0.01 or any count by more than 2 providers. Between my Mac and GitHub's Linux machine one provider changes sides at the 5% cut-off (46 found instead of 45). The [Reproduce workflow](https://github.com/Sushan-Adhikari/claimguard/actions/workflows/reproduce.yml) does the same on a clean GitHub machine.
 
 ## Limits
 
