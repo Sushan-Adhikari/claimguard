@@ -11,6 +11,7 @@ leakage:      ## claim-level models
 models:       ## provider-level models and the files for the web app
 	$(PY) src/train.py --rebuild
 	$(PY) src/export.py
+	$(PY) src/explain.py
 
 check:        ## compare the recomputed numbers with the committed ones
 	$(PY) src/check.py

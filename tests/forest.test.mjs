@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { predict, readForest, toModel } from '../web/forest.js';
+import { path, predict, readForest, toModel } from '../web/forest.js';
 
 const file = n => readFileSync(new URL(`../web/data/${n}`, import.meta.url));
 const app = JSON.parse(file('app.json')), b = file('forest.bin');
@@ -18,5 +18,14 @@ test('feature contributions add up to the score', () => {
   for (const p of app.providers.slice(0, 100)) {
     const r = predict(forest, toModel(p.x, app.features));
     assert.ok(Math.abs(r.base + r.push.reduce((a, c) => a + c, 0) - r.p) < 1e-6);
+  }
+});
+
+test('the average of the 400 paths is the score', () => {
+  for (const p of app.providers.slice(0, 20)) {
+    const x = toModel(p.x, app.features);
+    let sum = 0;
+    for (let t = 0; t < forest.trees; t++) sum += path(forest, t, x).leaf;
+    assert.ok(Math.abs(sum / forest.trees - p.score) < 1e-6);
   }
 });

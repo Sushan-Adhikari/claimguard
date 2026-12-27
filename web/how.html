@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How ClaimGuard works</title>
+<meta name="description" content="From 558,211 insurance claims to one fraud score: how the data is prepared, how a random forest is trained and tested, and what it cannot do.">
+<link rel="icon" href="logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="how.css">
+</head>
+<body>
+<header><img src="logo.svg" alt="" width="30" height="30"><strong><a href="./">ClaimGuard</a></strong><nav><a href="#data">Data</a><a href="#tree">Score</a><a href="#training">Training</a><a href="#next">What is next</a><a href="./">Try it</a></nav></header>
+<main>
+<section id="idea">
+  <h1>How a pile of claims becomes a fraud score</h1>
+  <div class="side">
+    <div>
+      <p>A hospital or a doctor sends an insurer thousands of claims. One claim says little: a hip operation for $12,000 can be honest or invented. But whoever cheats regularly may leave a pattern in the totals, such as more money, more patients or longer stays than others.</p>
+      <p>So ClaimGuard does not judge claims. It adds up everything one provider has sent, compares that with thousands of other providers, and gives a score from 0 to 100%. The insurer can then check the highest scores first. A person still decides.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 360 330" role="img" aria-label="Use cases. The auditor sets how many providers can be checked, gets a list with the most suspicious first, opens one provider and sees the reasons. The provider sends claims. Recording what a check found is not built yet.">
+        <rect x="86" y="6" width="188" height="318" class="frame"/><text x="180" y="28" class="t mid">ClaimGuard</text>
+        <g class="use"><ellipse cx="180" cy="66" rx="80" ry="22"/><text x="180" y="71">Add up the claims</text>
+        <ellipse cx="180" cy="122" rx="80" ry="22"/><text x="180" y="127">Set the budget</text>
+        <ellipse cx="180" cy="178" rx="80" ry="22"/><text x="180" y="183">Rank the providers</text>
+        <ellipse cx="180" cy="234" rx="80" ry="22"/><text x="180" y="239">Show the reasons</text>
+        <ellipse cx="180" cy="290" rx="80" ry="22" class="later"/><text x="180" y="295">Learn from checks</text></g>
+        <g class="line"><path d="M52 66H100M308 160L260 122M308 168L260 178M308 176L260 234"/><path d="M308 184L260 290" class="later"/></g>
+        <g class="who"><circle cx="34" cy="48" r="8"/><path d="M34 56V80M20 64H48M34 80L22 98M34 80L46 98"/><circle cx="326" cy="146" r="8"/><path d="M326 154V178M312 162H340M326 178L314 196M326 178L338 196"/></g>
+        <text x="34" y="116" class="mid">Provider</text><text x="326" y="128" class="mid">Auditor</text>
+      </svg>
+      <figcaption>Who uses it for what. The dashed part does not exist yet.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="data">
+  <h2>Preparing the data</h2>
+  <p>The data is a public teaching set of US Medicare claims from 2009, with invented names for people and providers. Each of the 558,211 rows is one claim with the patient’s details next to it. 40,474 are hospital stays, the rest are visits.</p>
+  <ol class="flow">
+    <li><b>558,211 claims</b>Money paid, dates, up to 10 diagnosis codes, up to 6 procedures, doctors, patient</li>
+    <li><b>Clean</b>Work out the age on the day of the claim, the days in hospital and the long-term illnesses</li>
+    <li><b>Add up</b>One row for each of 5,410 providers, with 18 numbers</li>
+    <li><b>Set a fifth aside</b>4,328 to learn from, 1,082 for one final test</li>
+  </ol>
+  <p>Here is one real row on its way, the provider called PRV51003:</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Number</th><th>How it is worked out</th><th>PRV51003</th></tr></thead>
+    <tbody>
+    <tr><td>Total paid out</td><td>All its claims added up</td><td>$605,670</td></tr>
+    <tr><td>Average paid per claim</td><td>605,670 / 132 claims</td><td>$4,588</td></tr>
+    <tr><td>Claims per patient</td><td>132 claims / 117 patients</td><td>1.13</td></tr>
+    <tr><td>Share that are hospital stays</td><td>62 stays / 132 claims</td><td>47%</td></tr>
+    <tr><td>Claims per attending physician</td><td>132 claims / 44 physicians</td><td>3</td></tr>
+    </tbody></table></div>
+  <details><summary>All 18 numbers</summary><ul id="features" class="columns"></ul></details>
+  <p>Some providers sent one claim and some sent thousands. For nine of the numbers the model therefore sees the logarithm, where each doubling is a step of the same size:</p>
+  <math display="block"><msup><mi>x</mi><mo>′</mo></msup><mo>=</mo><mi>ln</mi><mo>(</mo><mn>1</mn><mo>+</mo><mi>x</mi><mo>)</mo></math>
+  <p>The fraud label is given for the whole provider, never for a single claim. Overlooking this caused <a href="./#leak">the 100% mistake</a>, and it is why there is one row for each provider here.</p>
+</section>
+
+<section id="pattern">
+  <h2>What fraud looks like in this data</h2>
+  <p>Line up all providers from the smallest to the largest total paid and cut the line into ten equal groups. Almost all the fraud labels are at the end.</p>
+  <figure class="wide"><div id="tenths" class="bars"></div><figcaption>Share of providers labelled as fraud in each tenth. Point at or tap a bar for its amounts.</figcaption></figure>
+</section>
+
+<section id="gini">
+  <h2>One good question</h2>
+  <p>A decision tree learns by looking for the question that separates the two kinds best. How mixed a group is can be measured with the Gini impurity, where <i>p</i> is the share of fraud. It is 0 when all are the same, and 0.5 when it is half and half.</p>
+  <math display="block"><mi>G</mi><mo>=</mo><mn>1</mn><mo>−</mo><msup><mi>p</mi><mn>2</mn></msup><mo>−</mo><msup><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo>)</mo></mrow><mn>2</mn></msup></math>
+  <p>Every number and every limit is tried. For the 4,328 providers that the model learns from, this one leaves the least mixing:</p>
+  <div class="split">
+    <div class="q"><b>Was $204,060 or less paid out in total?</b><span>405 of 4,328 are fraud, 9.4%. Impurity 0.170</span></div>
+    <div><b>Yes</b><span>119 of 3,805 are fraud, 3.1%</span><i class="mix" style="--p:3.1%"></i></div>
+    <div><b>No</b><span>286 of 523 are fraud, 54.7%</span><i class="mix" style="--p:54.7%"></i></div>
+  </div>
+  <p>Weighted by their size, the two groups have an impurity of 0.113. Each group is then split again with its own best question, until a group would have fewer than five providers.</p>
+</section>
+
+<section id="tree">
+  <h2>Follow a provider through the trees</h2>
+  <p>One tree learns its training providers too well. A random forest grows 400 of them. Each sees a random draw of the providers and may use only seven of the 18 numbers, picked anew for each question, so the trees make different mistakes. The score is their average:</p>
+  <math display="block"><mi>score</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><mn>400</mn></mfrac><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mn>400</mn></munderover><msub><mi>p</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo></math>
+  <div class="form">
+    <div class="field"><label for="tree-no">Tree</label><input type="range" id="tree-no" min="1" max="400" value="1"><output id="tree-out">1</output></div>
+    <fieldset class="field"><legend>Provider</legend><span id="picks"></span></fieldset>
+  </div>
+  <div class="two">
+    <div><ol id="path" class="path" aria-live="polite"></ol></div>
+    <div><p class="score"><span id="forest-who"></span><b id="forest-score"></b></p><div id="trees" class="trees" role="group" aria-label="What each of the 400 trees says"></div><p class="small">One square for each tree. The darker the red, the higher the share of fraud where the provider ends up. Press a square to follow that tree.</p></div>
+  </div>
+  <h3>Where the reasons come from</h3>
+  <p>Each answer moves the running share up or down. That change is credited to the number the question was about. Averaged over all trees, the credits add up to the score exactly:</p>
+  <math display="block"><mi>score</mi><mo>=</mo><mtext>average</mtext><mo>+</mo><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mn>18</mn></munderover><msub><mi>credit</mi><mi>k</mi></msub></math>
+  <p>They say how this model came to its number. They do not say why somebody would cheat.</p>
+</section>
+
+<section id="training">
+  <h2>Training and choosing the model</h2>
+  <p>The 1,082 providers set aside must not influence any choice, so the models compete only on the other 4,328. Those are cut into five parts. Each part is tested once by a model that learned from the other four, and all of this is done five times with new cuts.</p>
+  <figure class="wide"><div class="folds" role="img" aria-label="Five rounds. In each round another fifth is used for testing and the rest for learning."><span>Round 1</span><i class="on"></i><i></i><i></i><i></i><i></i><span>Round 2</span><i></i><i class="on"></i><i></i><i></i><i></i><span>Round 3</span><i></i><i></i><i class="on"></i><i></i><i></i><span>Round 4</span><i></i><i></i><i></i><i class="on"></i><i></i><span>Round 5</span><i></i><i></i><i></i><i></i><i class="on"></i></div><figcaption><span class="sq f"></span>Tested <span class="sq"></span>Learned from</figcaption></figure>
+  <p>The models are compared by average precision. Go down the ranked list, and each time a fraudulent provider is found, note the share of fraud among all those checked so far. The average of these notes is the score. A perfect list gets 1, a random one about 0.09.</p>
+  <math display="block"><mi>AP</mi><mo>=</mo><mfrac><mn>1</mn><mi>F</mi></mfrac><munder><mo>∑</mo><mrow><mi>k</mi><mspace width=".3em"/><mtext>is fraud</mtext></mrow></munder><mfrac><mtext>fraud among the first k</mtext><mi>k</mi></mfrac></math>
+  <figure class="wide"><div id="cv" class="cv"></div><figcaption>Average precision in the 25 rounds, with one standard error to each side. The shaded part is within one standard error of the best.</figcaption></figure>
+  <p>The rule was written down before running: take the simplest model within one standard error of the best. That is the random forest. On the 1,082 unseen providers it then scored 0.722, and the simple rule “most money first” scored 0.727. With this data, the model is not better than sorting a spreadsheet.</p>
+  <p>The score can be read as a probability to some degree. Among the eighth of unseen providers with the highest scores, the average score was 54%, and 57% were labelled as fraud.</p>
+</section>
+
+<section id="system">
+  <h2>From training to this page</h2>
+  <ol class="flow">
+    <li><b>Python</b>Downloads the data, checks its fingerprint, trains and tests with fixed seeds</li>
+    <li><b>Two files</b>400 trees in one, the unseen providers and all results in the other</li>
+    <li><b>Your browser</b>Runs the trees in about 25 lines of JavaScript. Nothing is sent anywhere</li>
+    <li><b>GitHub</b>Tests that Python and the browser give the same score for all 1,082 providers</li>
+  </ol>
+</section>
+
+<section id="next">
+  <h2>What it cannot do yet</h2>
+  <ul>
+    <li><b>The labels are a guess.</b> They mean “potentially fraudulent”, and nobody says how they were given. If they were given because of high bills, the model has only learned that rule.</li>
+    <li><b>It is not about Nepal.</b> That was the goal of our 2024 project, but these claims are American. A model that learned from them must not be used there.</li>
+    <li><b>Small fraud stays hidden.</b> Someone who invents a few claims looks like everybody else in the totals.</li>
+  </ul>
+  <h2>What I would do next</h2>
+  <ul>
+    <li><b>Look inside the claims.</b> The same treatment billed twice, two hospital stays at the same time, or visits after a death can be checked with plain rules, and an auditor can verify them.</li>
+    <li><b>Compare like with like.</b> A large hospital should be compared with large hospitals, not with a village doctor.</li>
+    <li><b>Use the connections.</b> Patients and doctors who always appear together across providers can be a sign that no total shows.</li>
+    <li><b>Learn from checks.</b> Only confirmed results are real labels. A few checks should be random, or the model only sees what it already suspected.</li>
+    <li><b>Work with an insurer in Nepal</b>, with permission and without names, starting with rules and not with a model.</li>
+  </ul>
+  <p><a href="./">Try the audit</a> or <a href="https://github.com/Sushan-Adhikari/claimguard">read the code</a>.</p>
+</section>
+</main>
+<footer><p>The data is a public, anonymised Medicare claims set with 2009 dates. This is a student project and must not be used to judge a real provider.</p>
+<p>Rebuilt in 2026 by <a href="https://www.sushanadhikari.com.np/">Sushan Adhikari</a> from a 2024 project with Prabesh Guragain, Darshan Lamichhane and Samman Pathak.</p></footer>
+<script type="module" src="how.js"></script>
+</body>
+</html>

@@ -14,6 +14,7 @@ Finding fraudulent healthcare providers in 558,211 insurance claims, and finding
 2. Switch **Check first** between the model, the biggest bills and a random order, and compare the three.
 3. **One provider.** Select a square to load that provider, then change any of its numbers. The score is computed again in your browser, with the reasons under it.
 4. **The 100% mistake** explains the data leak described below.
+5. **[How it works](https://sushan-adhikari.github.io/claimguard/how.html)** shows the whole way from claims to score: the data, the math, a provider you can follow through each of the 400 trees, training, limits and what I would do next.
 
 To open it on your own machine: `git clone https://github.com/Sushan-Adhikari/claimguard && cd claimguard && make serve`, then visit http://localhost:8013. It needs only Python 3, because the trained model is already in `web/`.
 
@@ -40,6 +41,15 @@ To open it on your own machine: `git clone https://github.com/Sushan-Adhikari/cl
 The interval for random forest minus the rule is -0.036 to 0.027, so this data does not show that the model is better. The likely reason is that the label mostly follows how much a provider bills.
 
 ## Method
+
+```mermaid
+flowchart LR
+  claims[558,211 claims] --> clean[Clean] --> rows["5,410 providers<br>18 numbers each"]
+  rows --> train["4,328 to learn from<br>5 x 5 cross-validation"] --> forest["Random forest<br>400 trees"]
+  rows --> held["1,082 set aside"] --> test[One final test]
+  forest --> test
+  forest --> web[Runs in the browser]
+```
 
 - A stratified fifth of the providers was set aside and scored once. The rest was used for 5 times repeated 5-fold cross-validation.
 - The selection rule was fixed in the code before running: take the simplest model within one standard error of the best. That picked the random forest.

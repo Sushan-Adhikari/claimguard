@@ -27,3 +27,16 @@ export function predict(f, x) {
 }
 
 export const toModel = (raw, features) => raw.map((v, i) => (features[i].log ? Math.log1p(v) : v));
+
+/** The questions one tree asks about x, in order, with the share of fraud among the training providers left at each point. */
+export function path(f, tree, x) {
+  const z = Float32Array.from(x), steps = [];
+  let start = 0, i = 0;
+  for (let t = 0; t < tree; t++) start += f.sizes[t];
+  while (f.feature[start + i] >= 0) {
+    const n = start + i, yes = z[f.feature[n]] <= f.threshold[n];
+    steps.push({ feature: f.feature[n], threshold: f.threshold[n], yes, share: f.value[n] });
+    i = yes ? i + 1 : f.right[n];
+  }
+  return { steps, leaf: f.value[start + i] };
+}
